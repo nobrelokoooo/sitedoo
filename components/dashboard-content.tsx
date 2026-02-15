@@ -12,7 +12,17 @@ import {
   Inbox,
 } from "lucide-react"
 import { useAuth } from "@/lib/auth-context"
-import { mockBOs, mockSeizures, mockOfficers, mockActivityLog } from "@/lib/mock-data"
+import {
+  mockBOs,
+  mockSeizures,
+  mockOfficers,
+  mockActivityLog,
+  type BoletimOcorrencia,
+  type Seizure,
+  type Officer,
+  type ActivityLog,
+} from "@/lib/mock-data"
+import { usePersistedState, STORAGE_KEYS } from "@/lib/storage"
 import { cn } from "@/lib/utils"
 
 function getActivityIcon(type: string) {
@@ -58,20 +68,24 @@ function getStatusLabel(status: string) {
 
 export function DashboardContent() {
   const { user } = useAuth()
+  const [bos] = usePersistedState<BoletimOcorrencia[]>(STORAGE_KEYS.BOS, mockBOs)
+  const [seizures] = usePersistedState<Seizure[]>(STORAGE_KEYS.SEIZURES, mockSeizures)
+  const [officers] = usePersistedState<Officer[]>(STORAGE_KEYS.OFFICERS, mockOfficers)
+  const [activityLog] = usePersistedState<ActivityLog[]>(STORAGE_KEYS.ACTIVITY_LOG, mockActivityLog)
 
   const today = new Date().toDateString()
-  const bosToday = mockBOs.filter((b) => new Date(b.date).toDateString() === today).length
-  const activeSeizures = mockSeizures.filter((s) => s.status === "ativa").length
-  const activeOfficers = mockOfficers.filter((o) => (o.status === "online" || o.status === "patrol") && o.role !== "pending")
-  const openBOs = mockBOs.filter((b) => b.status === "aberto").length
-  const recentBOs = mockBOs.slice(0, 5)
+  const bosToday = bos.filter((b) => new Date(b.date).toDateString() === today).length
+  const activeSeizures = seizures.filter((s) => s.status === "ativa").length
+  const activeOfficers = officers.filter((o) => (o.status === "online" || o.status === "patrol") && o.role !== "pending")
+  const openBOs = bos.filter((b) => b.status === "aberto").length
+  const recentBOs = bos.slice(0, 5)
 
   const stats = [
     {
       label: "BOs Registrados Hoje",
       value: bosToday.toString(),
       icon: FileText,
-      trend: mockBOs.length > 0 ? `${mockBOs.length} total` : "Nenhum registro",
+      trend: bos.length > 0 ? `${bos.length} total` : "Nenhum registro",
       color: "text-primary",
       bg: "bg-primary/10",
     },
@@ -79,7 +93,7 @@ export function DashboardContent() {
       label: "Apreensoes Ativas",
       value: activeSeizures.toString(),
       icon: Package,
-      trend: mockSeizures.length > 0 ? `${mockSeizures.length} total` : "Nenhuma apreensao",
+      trend: seizures.length > 0 ? `${seizures.length} total` : "Nenhuma apreensao",
       color: "text-chart-4",
       bg: "bg-chart-4/10",
     },
@@ -87,7 +101,7 @@ export function DashboardContent() {
       label: "Policiais Ativos",
       value: activeOfficers.length.toString(),
       icon: Users,
-      trend: `${mockOfficers.filter((o) => o.role !== "pending").length} registrados`,
+      trend: `${officers.filter((o) => o.role !== "pending").length} registrados`,
       color: "text-chart-3",
       bg: "bg-chart-3/10",
     },
@@ -157,7 +171,7 @@ export function DashboardContent() {
               <h2 className="text-sm font-semibold text-foreground">Ultimos Boletins de Ocorrencia</h2>
             </div>
             <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary">
-              {mockBOs.length} total
+              {bos.length} total
             </span>
           </div>
           {recentBOs.length === 0 ? (
@@ -207,7 +221,7 @@ export function DashboardContent() {
               <h2 className="text-sm font-semibold text-foreground">Atividade Recente</h2>
             </div>
           </div>
-          {mockActivityLog.length === 0 ? (
+          {activityLog.length === 0 ? (
             <div className="flex flex-col items-center justify-center gap-3 py-16">
               <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-secondary/50">
                 <Clock className="h-6 w-6 text-muted-foreground" />
@@ -217,7 +231,7 @@ export function DashboardContent() {
             </div>
           ) : (
             <div className="divide-y divide-border">
-              {mockActivityLog.slice(0, 8).map((activity) => {
+              {activityLog.slice(0, 8).map((activity) => {
                 const Icon = getActivityIcon(activity.type)
                 const color = getActivityColor(activity.type)
                 return (

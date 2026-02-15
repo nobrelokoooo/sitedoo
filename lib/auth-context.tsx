@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useState, useEffect, type ReactNode } from "react"
 import { mockOfficers, type Officer } from "@/lib/mock-data"
+import { getStorageData, setStorageData, STORAGE_KEYS } from "@/lib/storage"
 
 interface AuthContextType {
   user: Officer | null
@@ -27,20 +28,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<Officer | null>(null)
   const [isLoading, setIsLoading] = useState(true)
 
+  // Helper to get the officers list from localStorage (with mock fallback)
+  const getOfficers = (): Officer[] => {
+    return getStorageData<Officer[]>(STORAGE_KEYS.OFFICERS, mockOfficers)
+  }
+
   useEffect(() => {
+    // Initialize officers in localStorage if not present
+    const stored = localStorage.getItem(STORAGE_KEYS.OFFICERS)
+    if (!stored) {
+      setStorageData(STORAGE_KEYS.OFFICERS, mockOfficers)
+    }
+
     try {
       const saved = sessionStorage.getItem(AUTH_STORAGE_KEY)
       if (saved) {
         const parsed = JSON.parse(saved)
-        // Try to find from mock, but also check if we have stored updated data
         const storedUser = parsed.userData as Officer | undefined
         if (storedUser) {
-          setUser(storedUser)
-        } else {
-          const officer = mockOfficers.find((o) => o.id === parsed.id)
-          if (officer) {
-            setUser(officer)
-          }
+          // Re-fetch the latest version from localStorage to get updated rank/corp etc
+          const officers = getOfficers()
+          const fresh = officers.find((o) => o.id === storedUser.id)
+          setUser(fresh && fresh.role !== "pending" ? fresh : storedUser)
         }
       }
     } catch {
@@ -50,7 +59,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const login = (id: string, password: string) => {
-    const officer = mockOfficers.find((o) => o.id === id)
+    const officers = getOfficers()
+    const officer = officers.find((o) => o.id === id)
     if (!officer) {
       return { success: false, message: "ID policial nao encontrado." }
     }
@@ -73,9 +83,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const updateUser = (updates: Partial<Pick<Officer, "name" | "id" | "email" | "password">>) => {
     if (!user) return { success: false, message: "Nao autenticado." }
 
+    const officers = getOfficers()
+
     // Check if new ID conflicts with another officer
     if (updates.id && updates.id !== user.id) {
-      const existing = mockOfficers.find((o) => o.id === updates.id && o.id !== user.id)
+      const existing = officers.find((o) => o.id === updates.id && o.id !== user.id)
       if (existing) {
         return { success: false, message: "Este ID ja esta em uso por outro policial." }
       }
@@ -84,6 +96,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const updatedUser = { ...user, ...updates }
     setUser(updatedUser)
     sessionStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify({ id: updatedUser.id, userData: updatedUser }))
+
+    // Also persist the change in the officers list
+    const oldId = user.id
+    const updatedOfficers = officers.map((o) => (o.id === oldId ? { ...o, ...updates } : o))
+    setStorageData(STORAGE_KEYS.OFFICERS, updatedOfficers)
+
     return { success: true, message: "Dados atualizados com sucesso!" }
   }
 

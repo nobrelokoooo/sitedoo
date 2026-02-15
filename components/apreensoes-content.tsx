@@ -34,6 +34,7 @@ import {
 } from "@/components/ui/dialog"
 import { useAuth } from "@/lib/auth-context"
 import { mockSeizures, corporations, type Seizure } from "@/lib/mock-data"
+import { usePersistedState, STORAGE_KEYS } from "@/lib/storage"
 import { cn } from "@/lib/utils"
 import { toast } from "sonner"
 import { sendSeizureWebhook } from "@/lib/discord-webhook"
@@ -85,7 +86,7 @@ function getTypeColor(type: string) {
 
 export function ApreensoesContent() {
   const { user } = useAuth()
-  const [seizures, setSeizures] = useState<Seizure[]>(mockSeizures)
+  const [seizures, setSeizures] = usePersistedState<Seizure[]>(STORAGE_KEYS.SEIZURES, mockSeizures)
   const [searchQuery, setSearchQuery] = useState("")
   const [filterType, setFilterType] = useState("")
   const [filterStatus, setFilterStatus] = useState("")

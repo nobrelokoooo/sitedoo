@@ -24,6 +24,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { mockCriminals, type Criminal } from "@/lib/mock-data"
+import { usePersistedState, STORAGE_KEYS } from "@/lib/storage"
 import { cn } from "@/lib/utils"
 import { toast } from "sonner"
 import { useAuth } from "@/lib/auth-context"
@@ -44,7 +45,7 @@ function getWarrantStatusInfo(status: string) {
 
 export function BancoCriminalContent() {
   const { user } = useAuth()
-  const [criminals] = useState<Criminal[]>(mockCriminals)
+  const [criminals, setCriminals] = usePersistedState<Criminal[]>(STORAGE_KEYS.CRIMINALS, mockCriminals)
   const [searchQuery, setSearchQuery] = useState("")
   const [selectedCriminal, setSelectedCriminal] = useState<Criminal | null>(null)
   const [showRegister, setShowRegister] = useState(false)
@@ -72,6 +73,19 @@ export function BancoCriminalContent() {
 
   const handleRegister = (e: React.FormEvent) => {
     e.preventDefault()
+
+    const newCriminal: Criminal = {
+      id: String(Date.now()),
+      name: registerData.name,
+      alias: registerData.alias || "N/A",
+      rg: registerData.rg,
+      history: [],
+      warrants: [],
+      notes: [],
+    }
+
+    setCriminals([newCriminal, ...criminals])
+
     sendCriminalWebhook(
       registerData.name,
       registerData.alias,

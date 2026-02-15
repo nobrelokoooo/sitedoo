@@ -36,6 +36,7 @@ import {
   corporations,
   type BoletimOcorrencia,
 } from "@/lib/mock-data"
+import { usePersistedState, STORAGE_KEYS } from "@/lib/storage"
 import { cn } from "@/lib/utils"
 import { toast } from "sonner"
 import { sendBOWebhook } from "@/lib/discord-webhook"
@@ -55,7 +56,7 @@ function getStatusInfo(status: string) {
 
 export function BoletinsContent() {
   const { user } = useAuth()
-  const [bos, setBos] = useState<BoletimOcorrencia[]>(mockBOs)
+  const [bos, setBos] = usePersistedState<BoletimOcorrencia[]>(STORAGE_KEYS.BOS, mockBOs)
   const [searchQuery, setSearchQuery] = useState("")
   const [filterCorp, setFilterCorp] = useState("")
   const [filterStatus, setFilterStatus] = useState("")

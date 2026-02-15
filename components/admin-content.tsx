@@ -49,7 +49,9 @@ import {
   type CorporationConfig,
   type RankConfig,
   type Permission,
+  type ActivityLog,
 } from "@/lib/mock-data"
+import { usePersistedState, STORAGE_KEYS } from "@/lib/storage"
 import { cn } from "@/lib/utils"
 import { toast } from "sonner"
 import {
@@ -90,8 +92,9 @@ function getStatusBadge(status: string) {
 export function AdminContent() {
   const { user } = useAuth()
   const [activeTab, setActiveTab] = useState<AdminTab>("officers")
-  const [officers, setOfficers] = useState<Officer[]>(mockOfficers)
-  const [corpConfigs, setCorpConfigs] = useState<CorporationConfig[]>(mockCorporationConfigs)
+  const [officers, setOfficers] = usePersistedState<Officer[]>(STORAGE_KEYS.OFFICERS, mockOfficers)
+  const [corpConfigs, setCorpConfigs] = usePersistedState<CorporationConfig[]>(STORAGE_KEYS.CORP_CONFIGS, mockCorporationConfigs)
+  const [activityLog] = usePersistedState<ActivityLog[]>(STORAGE_KEYS.ACTIVITY_LOG, mockActivityLog)
   const [editingOfficer, setEditingOfficer] = useState<Officer | null>(null)
   const [editRank, setEditRank] = useState("")
   const [editCorporation, setEditCorporation] = useState("")
@@ -735,7 +738,7 @@ export function AdminContent() {
             </div>
           </div>
           <div className="divide-y divide-border">
-            {mockActivityLog.map((log) => (
+            {activityLog.map((log) => (
               <div key={log.id} className="flex items-start gap-4 px-5 py-3.5 transition-colors hover:bg-secondary/20">
                 <div className="mt-0.5 flex h-7 w-7 items-center justify-center rounded-full bg-secondary">
                   <Settings className="h-3.5 w-3.5 text-muted-foreground" />

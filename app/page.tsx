@@ -9,8 +9,9 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { toast } from "sonner"
-import { corporations, ranks, mockOfficers } from "@/lib/mock-data"
+import { corporations, ranks, mockOfficers, type Officer } from "@/lib/mock-data"
 import { sendLoginWebhook, sendRegistrationWebhook } from "@/lib/discord-webhook"
+import { getStorageData, setStorageData, STORAGE_KEYS } from "@/lib/storage"
 
 export default function LoginPage() {
   const [mode, setMode] = useState<"login" | "register">("login")
@@ -52,7 +53,8 @@ export default function LoginPage() {
     const result = login(id, password)
     if (result.success) {
       toast.success(result.message)
-      const officer = mockOfficers.find((o) => o.id === id)
+      const officers = getStorageData<Officer[]>(STORAGE_KEYS.OFFICERS, mockOfficers)
+      const officer = officers.find((o) => o.id === id)
       if (officer) {
         sendLoginWebhook(officer.name, officer.id, officer.corporation, officer.rank)
       }
@@ -64,6 +66,31 @@ export default function LoginPage() {
 
   const handleRegister = (e: React.FormEvent) => {
     e.preventDefault()
+
+    const officers = getStorageData<Officer[]>(STORAGE_KEYS.OFFICERS, mockOfficers)
+
+    // Check if ID already exists
+    if (officers.find((o) => o.id === registerData.id)) {
+      toast.error("Este ID policial ja esta em uso.")
+      return
+    }
+
+    // Create the new officer with "pending" role
+    const newOfficer: Officer = {
+      id: registerData.id,
+      name: registerData.name,
+      corporation: registerData.corporation,
+      rank: registerData.rank,
+      email: registerData.email,
+      password: registerData.password,
+      status: "offline",
+      role: "pending",
+      joinedAt: new Date().toISOString().split("T")[0],
+    }
+
+    // Save to localStorage
+    setStorageData(STORAGE_KEYS.OFFICERS, [...officers, newOfficer])
+
     sendRegistrationWebhook(
       registerData.name,
       registerData.id,
